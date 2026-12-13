@@ -1,0 +1,60 @@
+name: Multi-agent analysis
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spec_analyzer:
+    name: spec_analyzer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Produce a structured analysis
+        run: |
+          mkdir -p out
+          echo '{"agent":"spec_analyzer","summary":"Acceptance criteria are verifiable","risk":"low"}' > out/spec.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: analysis-spec
+          path: out/spec.json
+          retention-days: 7
+
+  risk_reviewer:
+    name: risk_reviewer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Produce a structured analysis
+        run: |
+          mkdir -p out
+          echo '{"agent":"risk_reviewer","summary":"Touches workflows","risk":"high"}' > out/risk.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: analysis-risk
+          path: out/risk.json
+          retention-days: 7
+
+  plan_merger:
+    name: plan_merger
+    needs: [spec_analyzer, risk_reviewer]            # fan-in: waits for BOTH
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: analysis-*
+          merge-multiple: true
+          path: in
+      - name: Merge into one plan (controlled step)
+        run: |
+          jq -s '{inputs: ., risk: (if any(.[]; .risk == "high") then "high" elif any(.[]; .risk == "medium") then "medium" else "low" end)}' in/*.json > merged-plan.json
+          cat merged-plan.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: merged-plan
+          path: merged-plan.json
+          retention-days: 7
