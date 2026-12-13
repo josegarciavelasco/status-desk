@@ -1,0 +1,92 @@
+name: CI Validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read          # least privilege by default
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}   # per workflow AND per branch
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: ${{ vars.NODE_VERSION || '20' }}
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    outputs:
+      test-count: ${{ steps.count.outputs.tests }}   # job output (crosses jobs)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm ci
+      - name: Run tests (TAP)
+        shell: bash            # bash -eo pipefail: a failing test must fail the step even through "tee"
+        run: |
+          mkdir -p results
+          node --test --test-reporter=tap | tee results/test-output.tap
+      - name: Count tests
+        id: count              # step output (stays inside the job)
+        shell: bash
+        run: echo "tests=$(grep -E '^# pass ' results/test-output.tap | awk '{print $3}')" >> "$GITHUB_OUTPUT"
+      - name: Write evidence record
+        if: always()
+        shell: bash
+        run: |
+          # On pull_request, github.sha is the MERGE commit; the PR head is what reviewers see.
+          cat > results/evidence.json <<EOF
+          {"commit":"${{ github.event.pull_request.head.sha || github.sha }}","run_id":"${{ github.run_id }}","run_url":"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}","event":"${{ github.event_name }}","tests":"${{ steps.count.outputs.tests }}"}
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: results/
+          retention-days: 14      # explicit expiration (Part 2: memory maintenance)
+
+  merge-validation:
+    name: merge-validation
+    if: github.event_name == 'pull_request'     # defensive gating: PR-only behavior
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0                          # full history, or there is no merge base
+      - name: Validate merge with main
+        run: |
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git fetch origin main
+          git merge --no-commit --no-ff origin/main
+
+  evidence-summary:
+    name: evidence-summary
+    needs: test                                   # consumes a job output
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write                        # elevated ONLY in the job that writes
+    steps:
+      - name: Comment evidence on the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTS: ${{ needs.test.outputs.test-count }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body "### Evidence (CI Validation)
+          - Commit: \`$HEAD_SHA\`
+          - Tests passed: $TESTS
+          - Run: $RUN_URL"

@@ -1,0 +1,32 @@
+name: Plan Gate
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]   # "edited" re-runs it when the description changes
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan-gate:
+    name: plan-gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a real plan in the PR description
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}   # via env: never interpolate PR text into the script
+        run: |
+          body="$(printf '%s' "$PR_BODY" | tr -d '\r')"      # web-edited bodies use CRLF
+          fail() { echo "::error title=Plan Gate::$1"; exit 1; }
+          printf '%s\n' "$body" | grep -q '^## Plan' || fail "Missing the '## Plan' section (use the PR template)."
+          goal="$(printf '%s\n' "$body" | sed -n 's/^- \*\*Goal:\*\* *//p' | head -n1)"
+          [ -n "$goal" ] || fail "Plan: 'Goal' is empty."
+          rollback="$(printf '%s\n' "$body" | sed -n 's/^- Rollback: *//p' | head -n1)"
+          [ -n "$rollback" ] || fail "Risks and rollback: 'Rollback' is empty."
+          printf '%s\n' "$body" | grep -Eq '#[0-9]+' || fail "Objective: link the issue (for example 'Refs #1')."
+          echo "Plan found. Goal: $goal"
