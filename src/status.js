@@ -1,6 +1,6 @@
 'use strict';
 
-const LEVELS = ['operational', 'degraded', 'outage'];
+const { LEVELS } = require('./levels');
 
 function worstLevel(services) {
   return services.reduce((worst, s) => Math.max(worst, LEVELS.indexOf(s.level)), 0);
