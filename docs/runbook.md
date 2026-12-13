@@ -2,3 +2,4 @@
 
 - Run the tests: `npm test`
 - Deploys go through the `production` environment and need a reviewer.
+- On call: check the status page first.
