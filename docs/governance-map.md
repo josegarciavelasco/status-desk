@@ -15,13 +15,13 @@
 
 | Control | Enforces | Configured today? (yes/no) | Where I configure it |
 | --- | --- | --- | --- |
-| Pull requests | propose before merging | no | Se usan por flujo de trabajo. Se hacen obligatorios con un ruleset o branch protection ("Require a pull request before merging"). |
-| Required reviews | mandatory approval | no | 	Repo → Settings → Rules → Rulesets (o Branches → Branch protection rule) → "Require approvals" |
-| Required status checks | mandatory CI evidence | no | 	Repo → Settings → Rules → Rulesets (o Branch protection) → "Require status checks to pass" y se elige el job del workflow |
-| CODEOWNERS | review routing by path | no | 	Archivo .github/CODEOWNERS (también vale CODEOWNERS en la raíz o en docs/). Se complementa con "Require review from Code Owners" en el ruleset. |
-| Rulesets / branch protection | branch policy | no | Repo → Settings → Rules → Rulesets, o Settings → Branches. También a nivel de organización: Org → Settings → Rules. |
-| Environments | deploy approval, secret scoping | no | Repo → Settings → Environments, para los required reviewers, wait timers y secrets del entorno. En el workflow se referencian con environment: en el job. |
-| Workflow token permissions | what Actions can do (least privilege) | no | Repo/Org → Settings → Actions → General → "Workflow permissions". Se afinan en el YAML con permissions: a nivel de workflow o job. |
+| Pull requests | propose before merging | yes | Se usan por flujo de trabajo. Se hacen obligatorios con un ruleset o branch protection ("Require a pull request before merging"). |
+| Required reviews | mandatory approval | yes | 	Repo → Settings → Rules → Rulesets (o Branches → Branch protection rule) → "Require approvals" |
+| Required status checks | mandatory CI evidence | yes | 	Repo → Settings → Rules → Rulesets (o Branch protection) → "Require status checks to pass" y se elige el job del workflow |
+| CODEOWNERS | review routing by path | yes | 	Archivo .github/CODEOWNERS (también vale CODEOWNERS en la raíz o en docs/). Se complementa con "Require review from Code Owners" en el ruleset. |
+| Rulesets / branch protection | branch policy | yes | Repo → Settings → Rules → Rulesets, o Settings → Branches. También a nivel de organización: Org → Settings → Rules. |
+| Environments | deploy approval, secret scoping | yes | Repo → Settings → Environments, para los required reviewers, wait timers y secrets del entorno. En el workflow se referencian con environment: en el job. |
+| Workflow token permissions | what Actions can do (least privilege) | yes | Repo/Org → Settings → Actions → General → "Workflow permissions". Se afinan en el YAML con permissions: a nivel de workflow o job. |
 
 ## Contributor model rubric (ISEOPF)
 
