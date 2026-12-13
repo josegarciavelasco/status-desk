@@ -1,0 +1,46 @@
+name: Scope Guard
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]   # "edited" covers a renamed title
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scope-guard:
+    name: scope-guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce the allowed paths of the agent role
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          role="$(printf '%s' "$PR_TITLE" | sed -n 's/^\[agent: \([a-z]*\)\].*/\1/p')"
+          if [ -z "$role" ]; then
+            echo "No '[agent: <role>]' prefix: human pull request, nothing to enforce here."
+            exit 0
+          fi
+          case "$role" in
+            dependency) allowed='^(package\.json|package-lock\.json)$' ;;
+            refactor)   allowed='^(src|test)/' ;;
+            security)   allowed='^docs/security/' ;;
+            *) echo "::error title=Scope Guard::Unknown agent role '$role'"; exit 1 ;;
+          esac
+          files="$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json files --jq '.files[].path')"
+          echo "Role: $role"
+          echo "Changed files:"; printf '%s\n' "$files"
+          bad="$(printf '%s\n' "$files" | grep -Ev "$allowed" || true)"
+          if [ -n "$bad" ]; then
+            echo "::error title=Scope Guard::Out-of-scope files for role '$role': $(printf '%s' "$bad" | tr '\n' ' ')"
+            exit 1
+          fi
+          echo "All changed files are inside the scope of '$role'."
