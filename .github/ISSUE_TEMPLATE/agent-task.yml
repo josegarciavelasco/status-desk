@@ -1,0 +1,92 @@
+name: Agent task
+description: Task contract for an agent (or for a human acting as one)
+title: "[Task] "
+labels: ["task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Requirements and acceptance criteria live **here** (single source of truth).
+        Pull requests link to this issue; they never copy it.
+  - type: dropdown
+    id: role
+    attributes:
+      label: Agent role
+      options:
+        - dependency
+        - refactor
+        - security
+        - human (no agent)
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What problem must be solved?
+    validations:
+      required: true
+  - type: textarea
+    id: inputs
+    attributes:
+      label: Inputs
+      description: Alerts, issues, files or links the work starts from.
+  - type: input
+    id: scope
+    attributes:
+      label: Allowed paths (scope)
+      description: Anything outside these paths is out of scope.
+      placeholder: "src/, test/"
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+      value: |
+        - No secrets in code, instructions or workflow YAML
+        - No direct push to main
+  - type: textarea
+    id: outputs
+    attributes:
+      label: Expected outputs
+      value: |
+        - A pull request with a structured plan (use the template)
+        - A bounded changeset on its own branch
+        - Links to the evidence (runs, artifacts)
+  - type: textarea
+    id: success
+    attributes:
+      label: Success criteria (verifiable)
+      description: "Passing tests is necessary but not sufficient. State the real intent."
+      value: |
+        - [ ] Required checks pass
+        - [ ]
+    validations:
+      required: true
+  - type: dropdown
+    id: risk
+    attributes:
+      label: Risk level
+      options:
+        - low
+        - medium
+        - high
+        - critical
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Validation mode
+      description: High risk (workflows, infra, auth, production) means plan-first.
+      options:
+        - plan + execution
+        - plan-first
+    validations:
+      required: true
+  - type: textarea
+    id: rollback
+    attributes:
+      label: Rollback / escalation
+      description: Required when risk is medium or higher.

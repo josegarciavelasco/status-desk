@@ -1,0 +1,8 @@
+# Last matching pattern wins -> the catch-all goes FIRST
+*                       @jlgarciadev
+/src/                   @jlgarciadev
+/infra/                 @jlgarciadev
+/.github/workflows/     @jlgarciadev
+/.github/agents/        @jlgarciadev
+/.github/hooks/         @jlgarciadev
+/docs/security/         @jlgarciadev
