@@ -6,3 +6,6 @@
 /.github/agents/        @jlgarciadev
 /.github/hooks/         @jlgarciadev
 /docs/security/         @jlgarciadev
+/.vscode/mcp.json                  @jlgarciadev
+/docs/mcp-policy.md                @jlgarciadev
+/.github/copilot-instructions.md   @jlgarciadev
