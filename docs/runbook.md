@@ -12,3 +12,15 @@
 | operational | everything works |
 | degraded | partial impact |
 | outage | service is down |
+
+### Example input
+
+`summarize` takes a list of services, each with a `name` and a `level`:
+
+```json
+[
+  { "name": "api", "level": "operational" },
+  { "name": "payments", "level": "degraded" },
+  { "name": "search", "level": "outage" }
+]
+```
